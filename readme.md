@@ -377,6 +377,403 @@ Example:
 https://<alb_dns_name>
 ```
 
+
+---
+
+# script.sh 
+
+## EC2 Bootstrap Script Explanation
+
+## Overview
+
+This script (`script.sh`) is a **production-ready EC2 bootstrap automation script** designed for the **ProTodo Production Environment**.
+
+It runs on **Ubuntu 22.04 (Jammy)** and prepares the server automatically after launch.
+
+It is:
+
+* Idempotent (safe to re-run)
+* Production-hardened
+* Fully automated
+* Logging enabled
+* Secure (uses AWS SSM for secrets)
+
+---
+
+# What This Script Does
+
+The script performs the following steps:
+
+---
+
+## 1️⃣ System Hardening & Safe Execution
+
+```bash
+set -euo pipefail
+```
+
+This ensures:
+
+* The script stops if any command fails
+* Prevents using undefined variables
+* Prevents hidden pipeline errors
+
+This is critical for production reliability.
+
+---
+
+## 2️⃣ Logging System
+
+All output is logged to:
+
+```
+/var/log/ec2-bootstrap.log
+```
+
+It also prints to the console.
+
+This helps with:
+
+* Debugging
+* Audit trails
+* Production monitoring
+
+---
+
+## 3️⃣ System Update
+
+The script updates the OS:
+
+```bash
+apt-get update
+apt-get upgrade
+```
+
+This ensures the server has the latest security patches.
+
+---
+
+## 4️⃣ Installs Base Dependencies
+
+Installs essential tools:
+
+* `curl`
+* `wget`
+* `unzip`
+* `gnupg`
+* `awscli`
+* `collectd`
+
+These are required for:
+
+* Package installation
+* AWS integrations
+* Monitoring
+
+---
+
+## 5️⃣ Installs Python Environment
+
+Installs:
+
+* `python3`
+* `pip`
+* `venv`
+* `build-essential`
+
+This prepares the server for:
+
+* Python applications
+* Automation scripts
+* Backend services
+
+---
+
+## 6️⃣ Installs and Configures Nginx
+
+```bash
+apt-get install nginx
+```
+
+Then:
+
+* Enables service
+* Restarts service
+* Verifies it is running
+
+Nginx can be used for:
+
+* Reverse proxy
+* Load balancing
+* Serving static files
+
+---
+
+## 7️⃣ Installs Docker (Official Method)
+
+This section:
+
+* Removes old Docker versions
+* Cleans leftover containers
+* Adds official Docker repository
+* Installs:
+
+  * `docker-ce`
+  * `docker-compose-plugin`
+  * `containerd`
+
+Then:
+
+* Enables Docker service
+* Starts Docker
+* Verifies installation
+
+This ensures:
+
+✔ Modern Docker version
+✔ Secure official packages
+✔ Production stability
+
+---
+
+## 8️⃣ PostgreSQL Client Installation
+
+Installs:
+
+```
+postgresql-client
+```
+
+This allows:
+
+* Connecting to remote PostgreSQL databases
+* Running database commands
+* Debugging database connections
+
+---
+
+## 9️⃣ AWS CloudWatch Agent Setup
+
+Installs and configures the **Amazon CloudWatch Agent**.
+
+It monitors:
+
+* Memory usage
+* Disk usage
+* Auto Scaling Group metrics
+* Instance ID
+* Instance type
+
+Metrics are sent to:
+
+Amazon Web Services CloudWatch
+
+This enables:
+
+* Infrastructure monitoring
+* Alerts
+* Scaling decisions
+* Production observability
+
+---
+
+## 🔟 Firewall Configuration (UFW)
+
+The script installs and configures:
+
+```
+UFW (Uncomplicated Firewall)
+```
+
+It allows:
+
+* SSH (22)
+* Nginx
+* App port (5000)
+* Monitoring ports
+* Node Exporter (9100)
+* Database port (3306)
+
+Then it enables the firewall.
+
+This improves server security.
+
+---
+
+## 1️⃣1️⃣ Application Setup
+
+Creates:
+
+```
+/home/ubuntu/protodo-app
+```
+
+Inside it:
+
+### Generates `docker-compose.yml`
+
+It runs:
+
+* `protodo-web` container
+* `node-exporter` container
+
+This ensures:
+
+* Application auto-starts
+* Monitoring is enabled
+* Containers restart automatically
+
+---
+
+## 1️⃣2️⃣ Secure Secrets Management
+
+Instead of storing secrets inside the script:
+
+It fetches them from:
+
+```
+AWS SSM Parameter Store
+```
+
+Using:
+
+```bash
+aws ssm get-parameter
+```
+
+From:
+
+```
+/protodo/prod/env
+```
+
+This is a **production-grade security approach**.
+
+Secrets are stored in:
+
+Amazon Web Services Systems Manager (SSM)
+
+If retrieval fails, it creates an empty fallback file.
+
+---
+
+## 1️⃣3️⃣ Starts Docker Containers
+
+After setting everything up:
+
+```bash
+docker compose up -d
+```
+
+This:
+
+* Pulls images
+* Starts services
+* Runs in detached mode
+* Ensures auto-restart
+
+---
+
+## 1️⃣4️⃣ Automated Maintenance (Cron Job)
+
+The script creates a scheduled job:
+
+```
+Daily at 3:00 AM
+```
+
+Command:
+
+```bash
+docker system prune -af
+```
+
+This:
+
+* Cleans unused images
+* Frees disk space
+* Prevents server storage issues
+
+This is production-grade housekeeping.
+
+---
+
+## 1️⃣5️⃣ Final Status Report
+
+At the end, it prints:
+
+* Python version
+* Docker version
+* Nginx version
+* CloudWatch status
+* Log file location
+
+This helps confirm successful deployment.
+
+---
+
+# Architecture Impact
+
+This script supports:
+
+* EC2 instance bootstrapping
+* Auto Scaling Groups
+* Production deployment
+* Monitoring integration
+* Secure secret injection
+* Automated container deployment
+
+It is suitable for:
+
+* DevOps pipelines
+* Infrastructure as Code
+* Terraform deployments
+* Production environments
+
+---
+
+# Security Highlights
+
+✔ No secrets hardcoded
+✔ Uses AWS SSM for credentials
+✔ Enables firewall
+✔ Uses official Docker repository
+✔ Logs everything
+✔ Idempotent design
+✔ Safe to re-run
+
+---
+
+# How It Is Used
+
+Typically this script is passed to:
+
+* EC2 User Data
+* Terraform `user_data`
+* Auto Scaling Launch Template
+
+So every new instance:
+
+* Installs everything automatically
+* Deploys the application
+* Starts monitoring
+* Configures security
+
+---
+
+# Summary
+
+This script transforms a raw Ubuntu server into a:
+
+* Production-ready
+* Docker-enabled
+* Monitored
+* Secure
+* Auto-maintained
+* Application-hosting EC2 instance
+
+With zero manual setup required.
+
 ---
 
 # Repository Structure
@@ -517,3 +914,33 @@ GitHub:
 [https://github.com/neyo55](https://github.com/neyo55)
 
 ---
+
+### Below are the screenshots from the Infrastructure:
+
+![Billing page](ProTodo-screenshots/AWS%20VPC%20page.JPG)
+
+![Billing page](ProTodo-screenshots/AWS%20ASG%20page.JPG)
+
+![Billing page](ProTodo-screenshots/2%20instance%20healthy-target%20group.JPG)
+
+![Billing page](ProTodo-screenshots/Auto-scalled%20instance.JPG)
+
+![Billing page](ProTodo-screenshots/AWS%20SSM%20Terminal%20page.JPG)
+
+![Billing page](ProTodo-screenshots/Billing%20Alerts%20for%20CloudWatch.JPG)
+
+![Billing page](ProTodo-screenshots/CloudWatch%20high%20usage%20graph.JPG)
+
+![Billing page](ProTodo-screenshots/Error%20502%20Bad%20Gateway%20when%20EC2%20is%20terminated.JPG)
+
+![Billing page](ProTodo-screenshots/Parameter%20store%20for%20env%20file.JPG)
+
+![Billing page](ProTodo-screenshots/ProTodo%20Autoscaling%20email%20alert.JPG)
+
+![High CPU usage](ProTodo-screenshots/ProTodo%20High%20CPU%20usage%20email.JPG)
+
+![S3 Bucket page](ProTodo-screenshots/S3%20Bucket%20page.JPG)
+
+![Target group page](ProTodo-screenshots/Target%20group%20page.JPG)
+
+![Target group health](ProTodo-screenshots/Target%20group%20health.JPG)
