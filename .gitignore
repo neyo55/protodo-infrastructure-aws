@@ -1,0 +1,33 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfstate
+terraform.tfstate.backup
+crash.log
+.terraform.lock.hcl
+
+# Terraform lock
+.terraform.lock.hcl
+
+# Variables
+# *.tfvars
+*.tfvars.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Private keys
+*.pem
+*.key
+id_rsa
+id_rsa.pub
+
+# Environment
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
